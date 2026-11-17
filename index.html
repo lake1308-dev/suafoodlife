@@ -1,24 +1,50 @@
 <!doctype html>
 <html lang="en"><head><meta name="naver-site-verification" content="aee6c74338dd63d4b8263d678305c370a4120636" /><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Food & Life — 음식 칼로리·영양정보 검색</title><meta name="description" content="국내 음식·제품·재료의 칼로리와 영양정보를 검색하고 섭취량에 맞춰 계산하세요. 자료 출처와 알레르기 정보도 함께 확인할 수 있습니다."><link rel="canonical" href="https://suafoodlife.com/"><meta property="og:type" content="website"><meta property="og:site_name" content="Food &amp; Life"><meta property="og:title" content="Food &amp; Life — 음식 칼로리·영양정보 검색"><meta property="og:description" content="국내 음식·제품·재료 검색과 섭취량별 영양 계산을 제공하는 베타 서비스입니다."><meta property="og:url" content="https://suafoodlife.com/"><meta name="theme-color" content="#315c2c"><link rel="stylesheet" href="style.css?v=20261028-next-step">
-<!-- Google Analytics: basic visitor measurement; no food/input event parameters. -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-K1GRFJJHX3"></script>
-<script>
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-K1GRFJJHX3', {
-  allow_google_signals: false,
-  allow_ad_personalization_signals: false,
-  page_location: 'https://suafoodlife.com/',
-  page_title: 'Food & Life',
-  cookie_flags: 'SameSite=Lax;Secure'
-});
+<!-- Test sessions do not load or send Google Analytics. -->
+<script id="analyticsBootstrap">
+(function(){
+  const measurementId = 'G-K1GRFJJHX3';
+  const storageKey = 'foodlife-test-mode';
+  const params = new URLSearchParams(location.search);
+  const choice = params.get('test');
+  let testMode = choice === '1';
+  try {
+    if(choice === '0') sessionStorage.removeItem(storageKey);
+    else if(choice === '1') sessionStorage.setItem(storageKey, '1');
+    testMode = choice === '1' || (choice !== '0' && sessionStorage.getItem(storageKey) === '1');
+  } catch (_) {}
+  window.foodLifeTestMode = testMode;
+  window['ga-disable-' + measurementId] = testMode;
+  if(testMode) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){window.dataLayer.push(arguments);};
+  window.gtag('js', new Date());
+  window.gtag('config', measurementId, {
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+    page_location: 'https://suafoodlife.com/',
+    page_title: 'Food & Life',
+    cookie_flags: 'SameSite=Lax;Secure'
+  });
+  const tag = document.createElement('script');
+  tag.async = true;
+  tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+  document.head.appendChild(tag);
+})();
 </script>
 <style>
 .home-recipe-entry{margin:22px auto 18px;max-width:760px}.recipe-entry-link{display:inline-block;border:1px solid #315c2c;border-radius:14px;padding:13px 24px;background:#eef5e9;color:#315c2c;text-decoration:none;font-weight:800}.home-recipe-entry p{font-size:15px;color:#657060;margin:18px 0 10px}.home-recipe-picks{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.home-recipe-picks button{border:1px solid #dce3d8;border-radius:999px;background:white;color:#315c2c;padding:10px 15px;cursor:pointer}.home-recipes{max-width:996px;margin:34px auto 48px;scroll-margin-top:20px}.recipe-entry-link:focus-visible,.home-recipe-picks button:focus-visible{outline:3px solid #52794b;outline-offset:3px}@media(max-width:760px){.home-recipes{margin:24px 12px 34px}.recipe-entry-link{width:100%}.home-recipe-entry{margin-top:18px}}
 .search-readiness{max-width:760px;margin:12px auto 16px;padding:12px 16px;border-radius:12px;background:#eef5e9;color:#315c2c;font-size:14px;line-height:1.6}.search-readiness[data-state="ready"]{background:transparent;padding:4px;font-size:13px}.search-readiness[data-state="partial"],.search-readiness[data-state="failed"]{background:#fff3df;color:#80571e}.food-discovery{max-width:996px;margin:46px auto;padding:28px;background:#f7f8f1;border:1px solid #e1e7d9;border-radius:22px;scroll-margin-top:20px}.food-discovery h2{margin:10px 0;font-size:32px}.food-discovery p{line-height:1.7}.discovery-themes{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 12px}.discovery-themes button,.discovery-back,.discovery-search{padding:12px 18px;border:1px solid #bbcbb1;border-radius:999px;background:white;color:#315c2c;cursor:pointer;font:inherit}.discovery-themes button[aria-pressed=true]{background:#315c2c;color:white}.discovery-intro,.discovery-quantity{font-size:13px;color:#58634f}.discovery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.discovery-card{display:flex;flex-direction:column;gap:12px;text-align:left;padding:22px;border:1px solid #dce3d8;background:white;border-radius:16px;cursor:pointer;color:#263321;font:inherit;line-height:1.6;min-width:0;overflow-wrap:anywhere}.discovery-card strong{font-size:19px}.discovery-card:hover{border-color:#52794b;background:#fdfef9}.discovery-tag{color:#66785d;font-size:12px}.discovery-open{margin-top:auto;color:#315c2c;font-weight:700}.discovery-detail{margin-top:24px;background:white;border:1px solid #dce3d8;border-radius:16px;padding:26px;scroll-margin-top:16px;line-height:1.8;overflow-wrap:anywhere}.discovery-detail h3{font-size:22px;margin:24px 0 12px}.discovery-detail li{margin-bottom:12px}.discovery-detail ul,.discovery-detail ol{padding-left:24px}.discovery-preparation{padding:18px;background:#f5f7f1;border-radius:12px;margin:22px 0}.discovery-search{display:block;margin-top:22px}.food-discovery button:focus-visible{outline:3px solid #52794b;outline-offset:3px}.discovery-entry{background:#315c2c;color:white;margin-bottom:8px}@media(max-width:760px){.food-discovery{margin:28px 12px;padding:20px 16px}.discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.discovery-card{padding:16px;gap:9px}.discovery-detail{padding:18px}.discovery-card strong{font-size:17px}}@media(max-width:420px){.discovery-grid{grid-template-columns:1fr}.discovery-themes button{padding:11px 13px}}.discovery-situations{margin-top:8px;padding-top:14px;border-top:1px solid #dce3d8}.discovery-situations button{font-size:14px;padding:10px 14px}.discovery-filter-note{font-size:13px;color:#58634f}.discovery-empty{grid-column:1/-1;padding:18px;background:white;border-radius:12px}.discovery-empty button{padding:12px;border:1px solid #bbcbb1;border-radius:12px;background:#eef5e9;color:#315c2c;cursor:pointer}.beginner-start{background:#f5f7f1;border-radius:12px;padding:4px 18px 12px;margin-top:22px}.beginner-stages>.beginner-stage{padding:8px 0 20px;margin-bottom:20px;border-bottom:1px solid #e1e7d9}.beginner-stage h4{font-size:18px;margin:0 0 12px}.beginner-checkpoint{border-left:3px solid #6b885b;background:#f5f7f1;padding:10px 14px;font-size:14px}.beginner-original{margin:18px 0}.beginner-original summary{cursor:pointer;color:#315c2c}.beginner-stage ol{list-style-type:decimal}.discovery-occasions{margin-bottom:8px}.discovery-pick-reason{font-size:13px;color:#48613d;border-top:1px solid #e1e7d9;padding-top:10px}.discovery-combination{background:#fff;border:1px solid #dce3d8;border-radius:14px;padding:18px;margin:12px 0}.discovery-combination h3{margin:0 0 8px;font-size:19px}.discovery-combination p,.discovery-occasion-note{font-size:14px;line-height:1.7}.discovery-combination button{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:4px 8px 4px 0;padding:11px 14px;border:1px solid #bbcbb1;border-radius:12px;background:#eef5e9;color:#315c2c;font:inherit;cursor:pointer}.discovery-empty button{margin-right:8px;margin-top:6px}.hero h1{font-size:clamp(28px,4.8vw,52px);line-height:1.3;white-space:pre-line;word-break:keep-all}.hero .eyebrow{line-height:1.7;letter-spacing:.02em}.hero-lead{font-size:17px;line-height:1.8;color:#52794b;margin:14px auto;word-break:keep-all}.hero .sub{line-height:1.8;white-space:pre-line;word-break:keep-all}@media(max-width:760px){.hero-lead{font-size:15px}.hero .sub{font-size:16px}.hero h1{margin:16px 0 20px}}@media(max-width:380px){.hero h1{font-size:26px}}.kcal .calorie-selection-label{display:block;font-size:14px;font-weight:700;color:#315c2c;margin-bottom:8px}.ingredient-card .calorie-reference{font-size:13px;line-height:1.6;margin-top:12px;color:#657060}.nutrition-amount-label{padding:12px 14px;background:#eef5e9;color:#315c2c;border-radius:12px;font-weight:700;line-height:1.6}.package-portion{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}.package-portion:empty{display:none}.package-portion-button{padding:12px 16px;border:1px solid #52794b;border-radius:12px;background:#eef5e9;color:#315c2c;font:inherit;font-weight:700;cursor:pointer}.package-portion small{font-size:13px;color:#657060;line-height:1.6}.package-portion-button:focus-visible{outline:3px solid #52794b;outline-offset:3px}@media(max-width:760px){.kcal .calorie-selection-label{font-size:13px}.ingredient-card .calorie-reference{max-width:100%}.package-portion-button{width:100%}}.recipe-share{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}.recipe-share small{color:var(--muted,#666)}.recipe-share p{flex-basis:100%;margin:0;overflow-wrap:anywhere}.discovery-share{margin:14px 0}.discovery-share button{padding:10px 16px;border:1px solid #315c2c;border-radius:12px;background:#eef6e8;color:#244321;font:inherit;cursor:pointer}.discovery-share input{width:100%;box-sizing:border-box;padding:10px}.discovery-share p{overflow-wrap:anywhere}</style></head>
-<body><header class="topbar"><a class="brand" href="./">Food & Life</a><nav><button id="exploreBtn" class="nav-btn" type="button" data-en="World food" data-ko="세계요리">World food</button><button id="langBtn" class="nav-btn" type="button">한국어</button></nav></header>
+<body><aside id="siteTestMode" hidden style="margin:12px auto;padding:12px 18px;max-width:996px;border:1px solid #c99d35;border-radius:12px;background:#fff3cf;color:#5a4516"><strong data-ko="점검 모드" data-en="Test mode">점검 모드</strong> · <span data-ko="이 탭의 점검 접속은 Google Analytics로 보내지 않습니다." data-en="Test visits in this tab are not sent to Google Analytics.">이 탭의 점검 접속은 Google Analytics로 보내지 않습니다.</span> <a id="leaveTestMode" data-ko="일반 모드로 돌아가기" data-en="Return to normal mode">일반 모드로 돌아가기</a></aside>
+<script id="testModeBanner">
+if(window.foodLifeTestMode){
+  document.getElementById('siteTestMode').hidden = false;
+  const normalUrl = new URL(location.href);
+  normalUrl.searchParams.set('test', '0');
+  document.getElementById('leaveTestMode').href = normalUrl.href;
+}
+</script><header class="topbar"><a class="brand" href="./">Food & Life</a><nav><button id="exploreBtn" class="nav-btn" type="button" data-en="World food" data-ko="세계요리">World food</button><button id="langBtn" class="nav-btn" type="button">한국어</button></nav></header>
 <main><section class="hero"><p class="eyebrow" data-en="Mindful eating, dieting and weight management." data-ko="건강한 식생활, 다이어트, 체중관리.">건강한 식생활, 다이어트, 체중관리.</p><h1 data-en="What are you eating?
 Curious about its calories?" data-ko="지금 먹는 음식이나 재료,
 칼로리가 궁금하지 않으세요?">지금 먹는 음식이나 재료,
