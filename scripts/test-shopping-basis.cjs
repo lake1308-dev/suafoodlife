@@ -1,0 +1,17 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const app=fs.readFileSync('app.js','utf8');
+let lang='ko';const values={};
+const ctx={document:{querySelector:s=>values[s.match(/data-i="(\d+)"/)[1]]},dbIngredientName:id=>id,recipeAmountValue:v=>String(v).trim()===''||!Number.isFinite(Number(v))||Number(v)<0||Number(v)>10000?null:Number(v),recipeShareURL:()=> 'https://suafoodlife.com/#recipe=test',creatorPortionIngredientLines:()=>['Scaled creator ingredients'],tr:(en,ko)=>lang==='ko'?ko:en,lang:'ko'};
+vm.createContext(ctx);vm.runInContext(app.slice(app.indexOf('function recipeShoppingText('),app.indexOf('function recipeHasEditableAmounts(')),ctx);
+const recipe={id:'test',names:{ko:'시험 메뉴',en:'Test recipe'},servings:2,ingredients:[{ingredient_id:'rice',amount:100,unit:'g'},{ingredient_id:'egg',amount:50,unit:'g'}]};
+assert(ctx.recipeShoppingText(recipe).includes('\n2인분\n'));assert(!ctx.recipeShoppingText(recipe).includes('수정한'));
+values[0]={value:'200'};let text=ctx.recipeShoppingText(recipe);assert(text.includes('원본 기준: 2인분'));assert(text.includes('수정한 재료량'));assert(text.includes('rice: 200g'));assert(text.includes('공유 링크는 원본'));
+values[1]={value:'0'};text=ctx.recipeShoppingText(recipe);assert(!text.includes('egg:'));assert(text.includes('원본 기준'));
+values[0].value='0';assert(ctx.recipeShoppingText(recipe).includes('선택한 재료가 없습니다'));
+values[0].value='';assert.equal(ctx.recipeShoppingText(recipe),null);
+values[0].value='12.5';assert(ctx.recipeShoppingText(recipe).includes('rice: 12.5g'));
+values[0].value='100';values[1].value='50';assert(!ctx.recipeShoppingText(recipe).includes('수정한'));
+lang='en';ctx.lang='en';values[0].value='200';text=ctx.recipeShoppingText(recipe);assert(text.startsWith('Test recipe'));assert(text.includes('Original recipe: 2 servings'));assert(text.includes('Edited ingredient amounts'));
+const publicRecipe={...recipe,public_recipe:true,ingredients_text:'Unchanged source ingredients'};assert(!ctx.recipeShoppingText(publicRecipe).includes('Edited ingredient amounts'));assert(ctx.recipeShoppingText(publicRecipe).includes('Unchanged source ingredients'));
+const creator={...publicRecipe,source_kind:'creator_reference',selected_servings:4};text=ctx.recipeShoppingText(creator);assert(text.includes('4 servings'));assert(text.includes('Scaled creator ingredients'));assert(!text.includes('Original recipe:'));
+console.log('PASS original and edited recipe shopping lists, removal, empty selection, invalid amounts, decimals, restoration, English and public/creator recipes.');

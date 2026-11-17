@@ -897,7 +897,10 @@ function recipeShoppingText(r){
   const raw=input?input.value:String(x.amount),amount=Number(raw);
   return raw.trim()!==""&&Number.isFinite(amount)&&amount>0?[dbIngredientName(x.ingredient_id)+": "+amount+x.unit]:[];
  });
- return [title,...(Number.isFinite(servings)&&servings>0?[servings+tr(" servings","인분")]:[]),...lines.filter(x=>x.trim()),"",recipeShareURL(r.id)].join("\n");
+ const edited=!r.public_recipe&&r.ingredients.some((line,i)=>{const input=document.querySelector('.recipe-amount[data-i="'+i+'"]');return Number(input?input.value:line.amount)!==Number(line.amount)});
+ const portion=Number.isFinite(servings)&&servings>0?(edited?tr("Original recipe: ","원본 기준: "):"")+servings+tr(" servings","인분"):"";
+ const selected=lines.filter(x=>x.trim());
+ return [title,...(portion?[portion]:[]),...(edited?[tr("Edited ingredient amounts. Cooking instructions and the shared link refer to the original recipe.","수정한 재료량입니다. 조리법과 공유 링크는 원본 기준입니다.")]:[]),...(selected.length?selected:[tr("No ingredients selected.","선택한 재료가 없습니다.")]),"",recipeShareURL(r.id)].join("\n");
 }
 function recipeHasEditableAmounts(r){
  return !r.public_recipe||(r.source_kind==="creator_reference"&&Number.isFinite(r.servings)&&r.servings>0&&Array.isArray(r.portion_lines));
