@@ -998,7 +998,7 @@ function recipeSearch(q){
  renderDishCards(matches,host);
 }
 $("recipeSearchForm").addEventListener("submit",e=>{e.preventDefault();recipeSearch($("recipeSearchInput").value)});
-$("recipeBack").onclick=()=>{$("recipe").classList.add("hidden");const target=$(returnTarget)||$("recipeSearchForm")||$("result");target?.scrollIntoView({behavior:"smooth",block:"start"});if(lastRecipeTrigger?.isConnected)lastRecipeTrigger.focus({preventScroll:true});else{target?.setAttribute("tabindex","-1");target?.focus({preventScroll:true})}};
+$("recipeBack").onclick=()=>{$("recipe").classList.add("hidden");const card=lastRecipeTrigger?.isConnected?lastRecipeTrigger:null,target=card||$(returnTarget)||$("recipeSearchForm")||$("result");target?.scrollIntoView({behavior:"smooth",block:card?"center":"start"});if(!card)target?.setAttribute("tabindex","-1");target?.focus({preventScroll:true})};
 applyLang();
 function refreshOpenRecipeNutrition(){
  if(ingredientLoadState==="loading"||!currentDish||currentDish.public_recipe||!Array.isArray(currentDish.ingredients)||$("recipe").classList.contains("hidden"))return;
