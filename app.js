@@ -202,13 +202,25 @@ async function loadIngredientDB(){
   try{const res=await fetch("data/products-official-labels-20261008.json?v=0.1.3",{cache:"no-store"});if(res.ok){const data=await res.json();(data.products||[]).forEach(x=>byId.set(x.id,x))}else incomplete=true}catch(err){incomplete=true;console.warn("Official product labels unavailable",err)}
   try{const res=await fetch("data/allergen-ingredients.json?v=0.2.0",{cache:"no-store"});if(res.ok){const data=await res.json();(data.ingredients||[]).forEach(x=>{const existing=byId.get(x.id);byId.set(x.id,{...existing,...x})})}else incomplete=true}catch(err){incomplete=true;console.warn("Basic allergen ingredients unavailable",err)}
   const rdaBatches=[{url:"data/rda-basic-1000.json.gz?v=20261006",count:1000},{url:"data/rda-foods-1001-2000.json.gz?v=20261006",count:1000},...Array.from({length:10},(_,i)=>({url:`data/rda-foods-2001-2500-p${i+1}.json.gz?v=20261007`,count:50})),{url:"data/rda-foods-remaining-811.json.gz?v=20261007-quality",count:811}];
-  for(const {url,count} of rdaBatches){try{
-   const res=await fetch(url,{cache:"default"});if(!res.ok)throw new Error("RDA DB "+res.status);
-   const buf=new Uint8Array(await res.arrayBuffer());
-   const text=buf[0]===0x1f&&buf[1]===0x8b?await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text():new TextDecoder().decode(buf);
-   const data=JSON.parse(text);if(data.record_count!==count||data.ingredients?.length!==count)throw new Error("Incomplete RDA ingredient batch");
+  const loadedBatches=new Array(rdaBatches.length);let nextBatch=0;
+  // Fetch up to four batches together, then merge in the original source order.
+  await Promise.all(Array.from({length:Math.min(4,rdaBatches.length)},async()=>{
+   while(nextBatch<rdaBatches.length){
+    const index=nextBatch++,{url,count}=rdaBatches[index];
+    try{
+     const res=await fetch(url,{cache:"default"});if(!res.ok)throw new Error("RDA DB "+res.status);
+     const buf=new Uint8Array(await res.arrayBuffer());
+     const text=buf[0]===0x1f&&buf[1]===0x8b?await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text():new TextDecoder().decode(buf);
+     const data=JSON.parse(text);if(data.record_count!==count||!Array.isArray(data.ingredients)||data.ingredients.length!==count||data.ingredients.some(x=>!x||typeof x.id!=="string"||!x.id))throw new Error("Incomplete RDA ingredient batch");
+     loadedBatches[index]={data};
+    }catch(error){loadedBatches[index]={error}}
+   }
+  }));
+  loadedBatches.forEach((result,index)=>{
+   if(result.error){incomplete=true;console.warn("RDA batch unavailable; keeping other connected records.",rdaBatches[index].url,result.error);return}
+   const data=result.data;
    data.ingredients.forEach(x=>{const id=data.curated_id_by_record?.[x.id]||x.id,existing=byId.get(id);byId.set(id,existing?{...x,...existing,nutrition_per_100g:x.nutrition_per_100g,sources:x.sources,allergen_info:x.allergen_info}:{...x,id})});
-  }catch(err){incomplete=true;console.warn("RDA batch unavailable; keeping other connected records.",url,err)}}
+  });
   DB_INGREDIENTS=[...byId.values()];rebuildIngredientIndex();
   Object.entries(BASIC_INGREDIENT_NAMES).forEach(([id,name])=>{if(byId.has(id))DB_ALIAS.set(normalize(name),id)});
  }catch(err){incomplete=true;console.warn("Ingredient DB unavailable; using bundled fallback.",err)}
