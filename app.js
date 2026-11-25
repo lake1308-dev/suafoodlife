@@ -116,18 +116,31 @@ function rebuildIngredientIndex(){
   [legacy,...(I[legacy]?.[6]||[])].forEach(term=>DB_ALIAS.set(normalize(term),id));
  });
 }
+function updateRecipeReadiness(){
+ const el=$("recipeReadiness");if(!el)return;const count=DB_RECIPES.length.toLocaleString(lang==="ko"?"ko-KR":"en-US");
+ el.dataset.state=recipeLoadState;
+ el.textContent=recipeLoadState==="loading"?tr("Preparing recipes · "+count+" source records connected. You can search now.","레시피 준비 중 · 자료 "+count+"개 연결됨. 지금 검색해도 괜찮아요."):recipeLoadState==="ready"?tr("Recipe search ready · "+count+" source records connected.","레시피 검색 준비 완료 · 자료 "+count+"개 연결됨."):recipeLoadState==="partial"?tr("Some recipe data could not load. Available recipes remain searchable; refresh to retry.","일부 레시피 자료를 불러오지 못했어요. 준비된 레시피는 검색할 수 있으며, 새로고침하면 다시 시도합니다."):tr("Recipe data could not load. Refresh to retry.","레시피 자료를 불러오지 못했어요. 새로고침하면 다시 시도합니다.");
+}
 async function loadRecipeDB(){
- try{
-  const res=await fetch("data/recipes.json?v=0.2.6",{cache:"no-store"});
-  const data=await res.json(); DB_RECIPES=data.recipes||[];
-  try{const creatorRes=await fetch("data/recipes-creator-20261008.json?v=1.70.0",{cache:"no-store"});if(creatorRes.ok){const creator=await creatorRes.json();DB_RECIPES.push(...(creator.recipes||[]));}}catch(err){console.warn("Creator reference recipes unavailable.",err)}
-  try{const episRes=await fetch("data/recipes-epis-20261012.json.gz?v=1.0.0",{cache:"no-store"});if(episRes.ok){const bytes=new Uint8Array(await episRes.arrayBuffer());const extra=bytes[0]===0x1f&&bytes[1]===0x8b?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(bytes));DB_RECIPES.push(...(extra.recipes||[]));}}catch(err){console.warn("EPIS recipes unavailable.",err)}
-  try{const kfiRes=await fetch("data/recipes-kfi-rice-20261012.json.gz?v=1.0.0",{cache:"no-store"});if(kfiRes.ok){const bytes=new Uint8Array(await kfiRes.arrayBuffer());const extra=bytes[0]===0x1f&&bytes[1]===0x8b?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(bytes));DB_RECIPES.push(...(extra.recipes||[]));}}catch(err){console.warn("KFI recipes unavailable.",err)}
-  try{const rdaRes=await fetch("data/recipes-rda-cooking-20261013.json.gz?v=1.0.0",{cache:"default"});if(rdaRes.ok){const bytes=new Uint8Array(await rdaRes.arrayBuffer());const extra=bytes[0]===0x1f&&bytes[1]===0x8b?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(bytes));DB_RECIPES.push(...(extra.recipes||[]));}}catch(err){console.warn("RDA cooking recipes unavailable.",err)}
-  try{const masterRes=await fetch("data/recipes-epis-master-20261014.json.gz?v=1.8.0",{cache:"default"});if(masterRes.ok){const bytes=new Uint8Array(await masterRes.arrayBuffer());const extra=bytes[0]===0x1f&&bytes[1]===0x8b?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(bytes));DB_RECIPES.push(...(extra.recipes||[]));}}catch(err){console.warn("EPIS master recipes unavailable.",err)}
-  const publicRes=await fetch("data/recipes-public-20261008.json.gz?v=1.0.0",{cache:"no-store"});
-  if(publicRes.ok){const bytes=new Uint8Array(await publicRes.arrayBuffer());const extra=bytes[0]===0x1f&&bytes[1]===0x8b?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(bytes));DB_RECIPES.push(...(extra.recipes||[]));}
- }catch(err){console.warn("Recipe DB unavailable; using bundled fallback.",err)}
+ const files=[
+  {url:"data/recipes.json?v=0.2.6",cache:"no-store"},
+  {url:"data/recipes-creator-20261008.json?v=1.70.0",cache:"no-store"},
+  {url:"data/recipes-epis-20261012.json.gz?v=1.0.0",cache:"no-store"},
+  {url:"data/recipes-kfi-rice-20261012.json.gz?v=1.0.0",cache:"no-store"},
+  {url:"data/recipes-rda-cooking-20261013.json.gz?v=1.0.0",cache:"default"},
+  {url:"data/recipes-epis-master-20261014.json.gz?v=1.8.0",cache:"default"},
+  {url:"data/recipes-public-20261008.json.gz?v=1.0.0",cache:"no-store"}
+ ];
+ let incomplete=false;DB_RECIPES=[];recipeLoadState="loading";updateRecipeReadiness();
+ for(const file of files){try{
+  const res=await fetch(file.url,{cache:file.cache});if(!res.ok)throw new Error("Recipe DB "+res.status);
+  let data;
+  if(file.url.includes(".gz")){const bytes=new Uint8Array(await res.arrayBuffer());data=bytes[0]===0x1f&&bytes[1]===0x8b?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json():JSON.parse(new TextDecoder().decode(bytes));}
+  else data=await res.json();
+  if(!Array.isArray(data.recipes)||!data.recipes.length||data.recipes.some(r=>!r||typeof r.id!=="string"||!r.names||typeof r.names.ko!=="string"||!Array.isArray(r.steps?.ko)))throw new Error("Invalid recipe batch");
+  DB_RECIPES.push(...data.recipes);updateRecipeReadiness();
+ }catch(err){incomplete=true;console.warn("Recipe source unavailable; keeping other sources.",file.url,err)}}
+ recipeLoadState=DB_RECIPES.length?(incomplete?"partial":"ready"):"failed";updateRecipeReadiness();
 }
 function bulkToIngredient(row,cols){
  const x=Object.fromEntries(cols.map((k,i)=>[k,row[i]]));
@@ -353,7 +366,7 @@ function nutritionFor(id){
  return {};
 }
 function applyLang(){
- document.documentElement.lang=lang;updateSearchReadiness();
+ document.documentElement.lang=lang;updateSearchReadiness();updateRecipeReadiness();
  document.querySelectorAll("[data-en]").forEach(el=>{if(!el.classList.contains("coverage"))el.textContent=el.dataset[lang]});
  document.querySelectorAll(".quick button").forEach(b=>{const labels={chicken:["닭고기","Chicken"],egg:["달걀","Egg"],tofu:["두부","Tofu"],rice:["밥","Rice"],tomato:["토마토","Tomato"],salmon:["연어","Salmon"]};const pair=labels[b.dataset.query];if(pair)b.textContent=pair[lang==="ko"?0:1]});
  const cov=$("coverageCount");if(cov){const p=cov.closest(".coverage"),count=DB_BULK.length,status=bulkLoadState==="loading"?tr("loading","불러오는 중"):bulkLoadState==="partial"?tr("partially loaded","일부 로드"):bulkLoadState==="failed"?tr("load failed","로드 실패"):tr("loaded","로드 완료");if(p)p.innerHTML=lang==="ko"?`국내 공식 자료 기반: <span id="coverageCount">${count.toLocaleString("ko-KR")}</span>건 · ${status} · 농촌진흥청 식품·재료 ${DB_INGREDIENTS.filter(x=>x.sources?.[0]?.workbook_sheet).length.toLocaleString("ko-KR")}건`:`Korean official food database: <span id="coverageCount">${count.toLocaleString("en-US")}</span> records · ${status} · RDA foods and ingredients: ${DB_INGREDIENTS.filter(x=>x.sources?.[0]?.workbook_sheet).length.toLocaleString("en-US")}`;}
@@ -955,6 +968,7 @@ function openSharedRecipe(){
  let id;try{id=decodeURIComponent(hash.slice(8));}catch(err){id=null;}
  if(recipeLoadState==="loading"){status.textContent=tr("Loading the shared recipe…","공유받은 레시피를 불러오고 있어요…");return;}
  const recipe=id&&DB_RECIPES.find(r=>r.id===id);
+ if(!recipe&&(recipeLoadState==="partial"||recipeLoadState==="failed")){status.textContent=tr("Some recipe data could not load, so this link is not available yet. Refresh to retry.","일부 레시피 자료를 불러오지 못해 이 링크를 아직 열 수 없어요. 새로고침하면 다시 시도합니다.");return;}
  if(!recipe){status.textContent=tr("This recipe link could not be opened. Try searching for its name below.","이 레시피 링크를 열지 못했어요. 아래 레시피 검색에서 음식 이름을 찾아주세요.");return;}
  status.textContent="";returnTarget="homeRecipes";lastRecipeTrigger=null;delete recipe.selected_servings;renderDBRecipe(recipe);
 }
@@ -1006,6 +1020,7 @@ function recipeSearch(q){
  if(db.length){renderRecipeSearchPages(db,host);return}
  const matches=DISHES.map(d=>({d,score:recipeMatchScore(raw,[d.name,d.nameKo,d.country,d.countryKo,d.region,d.regionKo,d.type,d.typeKo,d.desc,d.descKo])})).filter(x=>x.score<Infinity).sort((a,b)=>a.score-b.score||tr(a.d.name,a.d.nameKo).localeCompare(tr(b.d.name,b.d.nameKo),"ko")).slice(0,12).map(x=>x.d);
  if(!matches.length&&recipeLoadState==="loading"){host.innerHTML='<div class="recipe-no-result">'+tr("Recipes are loading. This search will update automatically.","레시피 자료를 불러오고 있어요. 준비되면 검색 결과가 자동으로 표시됩니다.")+"</div>";return}
+ if(!matches.length&&(recipeLoadState==="partial"||recipeLoadState==="failed")){host.innerHTML='<div class="recipe-no-result">'+tr("Recipe data could not fully load, so this search may be missing results. Refresh to retry.","레시피 자료를 모두 불러오지 못해 검색 결과가 빠질 수 있어요. 새로고침 후 다시 검색해 주세요.")+"</div>";return}
  if(!matches.length){host.innerHTML='<div class="recipe-no-result">'+tr("No matching recipe yet. Try a shorter dish name, country, region, or cooking style.","일치하는 레시피가 없습니다. 요리 이름을 짧게 쓰거나 나라·지역·요리방식으로 검색해 보세요.")+'</div>';return}
  renderDishCards(matches,host);
 }
@@ -1030,7 +1045,7 @@ updateSearchReadiness();
 Promise.allSettled([
  loadIngredientDB().then(()=>{refreshPendingSearch();refreshOpenRecipeNutrition()}),
  loadBulkNutritionDB().then(refreshPendingSearch),
- loadRecipeDB().then(()=>{recipeLoadState=DB_RECIPES.length?"ready":"failed";openSharedRecipe();if(currentKey)renderIngredientRecipes(currentKey);if($("recipeSearchInput").value.trim())recipeSearch($("recipeSearchInput").value)})
+ loadRecipeDB().then(()=>{openSharedRecipe();if(currentKey)renderIngredientRecipes(currentKey);if($("recipeSearchInput").value.trim())recipeSearch($("recipeSearchInput").value)})
 ]).then(()=>{renderCountryCards();applyLang();refreshPendingSearch();updateSearchReadiness()});
 
 // Match only reviewed basic ingredient identities and explicit ingredient lines.
