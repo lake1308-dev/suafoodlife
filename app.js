@@ -313,6 +313,7 @@ function closeIngredientSuggestions(){
  clearTimeout(searchTimer);suggestionIndex=-1;$("ingredientSuggestions").classList.remove("show");$("ingredientInput").setAttribute("aria-expanded","false");$("ingredientInput").removeAttribute("aria-activedescendant");
 }
 function renderIngredientSuggestions(raw){
+ if(ingredientComposing)return;
  const host=$("ingredientSuggestions");if(!host)return;const q=normalize(raw);if(!q){host.innerHTML="";closeIngredientSuggestions();return}
  const list=searchIngredients(raw,12);if(!list.length&&foodSearchLoading()){const hint=$("ingredientFallback");hint?.classList.remove("hidden");if(hint)hint.textContent=tr("Preparing this search. Results will update automatically; keep your search text here.","검색 자료를 준비하고 있어요. 검색어를 그대로 두면 결과가 자동으로 표시됩니다.")}host.innerHTML="";host.setAttribute("role","listbox");
  list.forEach(x=>{const item=getIngredient(x.id),src=item?.sources?.[0],b=document.createElement("button"),left=document.createElement("span"),title=document.createElement("strong"),meta=document.createElement("small"),right=document.createElement("small");b.type="button";b.className="ingredient-suggestion";b.id="food-option-"+x.id;b.setAttribute("role","option");b.setAttribute("aria-selected","false");left.className="ingredient-suggestion-main";title.textContent=x.name;meta.className="ingredient-suggestion-meta";const detail=src?.manufacturer!==undefined?src:FOOD_DETAILS[src?.food_code]||src||{};const type=src?.data_type==="음식"?tr("General dish · varies by preparation","일반 음식 · 조리법별 차이"):src?.data_type||(item?.verification_status==="pending"?tr("Nutrition verification pending","영양정보 확인 중"):tr("Basic ingredient","기본 재료"));const kcal=item?.nutrition_per_100g?.kcal;const status=item?.verification_status==="allergen_identity"?tr("Allergen identity checked · nutrition pending","알레르기 재료 확인 · 영양값 확인 중"):item?.verification_status==="product_label"?tr("Retailer label source","판매처 표시정보"):item?.verification_status==="verified"?tr("Official source checked","공식 출처 확인"):item?.verification_status==="official_bulk"?tr("Official nutrition dataset","공식 영양성분 자료"):tr("Nutrition verification pending","영양정보 확인 중");meta.textContent=[type,status,detail.manufacturer,detail.declared_weight].filter((v,i,a)=>v&&a.indexOf(v)===i).join(" · ")+(kcal!=null?` · ${Math.round(kcal)} kcal / ${src?.basis||"100g"}`:"");right.className="ingredient-suggestion-basis";right.textContent=src?.basis||"100g";left.append(title,meta);b.append(left,right);b.onclick=()=>{$("ingredientInput").value=x.name;closeIngredientSuggestions();renderIngredient(x.id)};host.appendChild(b)});
@@ -685,10 +686,18 @@ function renderExplorerFilters(){
  tf.appendChild(filterButton(tr("All styles","전체 방식"),"All","type",type==="All"));uniq(regionBase.map(d=>d.type)).forEach(tp=>{const d=regionBase.find(x=>x.type===tp);tf.appendChild(filterButton(tr(tp,d.typeKo),tp,"type",type===tp))});
  let list=regionBase;if(type!=="All")list=list.filter(d=>d.type===type);renderDishCards(list,$("exploreGrid"));
 }
-let searchTimer=null;$("ingredientInput").addEventListener("input",e=>{suggestionsRequested=!!e.target.value.trim();pendingFoodSubmit=false;suggestionIndex=-1;clearTimeout(searchTimer);$("ingredientFallback")?.classList.add("hidden");searchTimer=setTimeout(()=>renderIngredientSuggestions(e.target.value),120)});
-$("ingredientInput").addEventListener("keydown",e=>{const host=$("ingredientSuggestions");if(e.key==="Escape"){closeIngredientSuggestions()}else if(host.classList.contains("show")&&e.key==="ArrowDown"){e.preventDefault();moveSuggestion(1)}else if(host.classList.contains("show")&&e.key==="ArrowUp"){e.preventDefault();moveSuggestion(-1)}else if(host.classList.contains("show")&&e.key==="Enter"&&suggestionIndex>=0){e.preventDefault();chooseSuggestion()}});
+let searchTimer=null,ingredientComposing=false,recipeComposing=false;
+function queueIngredientSuggestions(isComposing=false){
+ suggestionsRequested=!!$("ingredientInput").value.trim();pendingFoodSubmit=false;suggestionIndex=-1;clearTimeout(searchTimer);$("ingredientFallback")?.classList.add("hidden");
+ if(ingredientComposing||isComposing)return;
+ searchTimer=setTimeout(()=>renderIngredientSuggestions($("ingredientInput").value),120);
+}
+$("ingredientInput").addEventListener("compositionstart",()=>{ingredientComposing=true;closeIngredientSuggestions();$("ingredientFallback")?.classList.add("hidden")});
+$("ingredientInput").addEventListener("compositionend",()=>{ingredientComposing=false;queueIngredientSuggestions()});
+$("ingredientInput").addEventListener("input",e=>queueIngredientSuggestions(e.isComposing));
+$("ingredientInput").addEventListener("keydown",e=>{if(ingredientComposing||e.isComposing||e.keyCode===229)return;const host=$("ingredientSuggestions");if(e.key==="Escape"){closeIngredientSuggestions()}else if(host.classList.contains("show")&&e.key==="ArrowDown"){e.preventDefault();moveSuggestion(1)}else if(host.classList.contains("show")&&e.key==="ArrowUp"){e.preventDefault();moveSuggestion(-1)}else if(host.classList.contains("show")&&e.key==="Enter"&&suggestionIndex>=0){e.preventDefault();chooseSuggestion()}});
 $("searchForm").addEventListener("submit",e=>{
- e.preventDefault();clearTimeout(searchTimer);resetFoodView();const raw=$("ingredientInput").value;if(!raw.trim()){closeIngredientSuggestions();const hint=$("ingredientFallback");hint.classList.remove("hidden");hint.textContent=tr("Enter a food, product or ingredient name.","음식·제품·재료 이름을 입력해 주세요.");$("ingredientInput").focus();return}const list=searchIngredients(raw,20),k=findIngredientExact(raw);
+ e.preventDefault();if(ingredientComposing)return;clearTimeout(searchTimer);resetFoodView();const raw=$("ingredientInput").value;if(!raw.trim()){closeIngredientSuggestions();const hint=$("ingredientFallback");hint.classList.remove("hidden");hint.textContent=tr("Enter a food, product or ingredient name.","음식·제품·재료 이름을 입력해 주세요.");$("ingredientInput").focus();return}const list=searchIngredients(raw,20),k=findIngredientExact(raw);
  const first=list[0]?.id||k;
  if(foodSearchLoading()&&!readyBasicSearch(raw,first)){
   closeIngredientSuggestions();suggestionsRequested=true;pendingFoodSubmit=true;
@@ -1024,7 +1033,9 @@ function recipeSearch(q){
  if(!matches.length){host.innerHTML='<div class="recipe-no-result">'+tr("No matching recipe yet. Try a shorter dish name, country, region, or cooking style.","일치하는 레시피가 없습니다. 요리 이름을 짧게 쓰거나 나라·지역·요리방식으로 검색해 보세요.")+'</div>';return}
  renderDishCards(matches,host);
 }
-$("recipeSearchForm").addEventListener("submit",e=>{e.preventDefault();recipeSearch($("recipeSearchInput").value)});
+$("recipeSearchInput").addEventListener("compositionstart",()=>{recipeComposing=true});
+$("recipeSearchInput").addEventListener("compositionend",()=>{recipeComposing=false});
+$("recipeSearchForm").addEventListener("submit",e=>{e.preventDefault();if(recipeComposing)return;recipeSearch($("recipeSearchInput").value)});
 $("recipeBack").onclick=()=>{$("recipe").classList.add("hidden");const card=lastRecipeTrigger?.isConnected?lastRecipeTrigger:null,target=card||$(returnTarget)||$("recipeSearchForm")||$("result");target?.scrollIntoView({behavior:"smooth",block:card?"center":"start"});if(!card)target?.setAttribute("tabindex","-1");target?.focus({preventScroll:true})};
 applyLang();
 function refreshOpenRecipeNutrition(){
@@ -1032,7 +1043,7 @@ function refreshOpenRecipeNutrition(){
  updateDBRecipeNutrition();
 }
 function refreshPendingSearch(){
- if(!suggestionsRequested)return;
+ if(!suggestionsRequested||ingredientComposing)return;
  const raw=$("ingredientInput").value;if(!raw.trim())return;
  if(pendingFoodSubmit){const first=searchIngredients(raw,1)[0];if(first&&(!foodSearchLoading()||readyBasicSearch(raw,first.id))){closeIngredientSuggestions();$("ingredientFallback")?.classList.add("hidden");renderIngredient(first.id);return}}
  renderIngredientSuggestions(raw);

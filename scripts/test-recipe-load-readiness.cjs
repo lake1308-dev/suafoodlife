@@ -21,7 +21,7 @@ async function run(options={}){
  for(const options of [{fail:0},{fail:1},{reject:6},{empty:3},{invalid:4}]){const result=await run(options);assert.equal(result.calls.length,7);assert.equal(result.ctx.recipeLoadState,'partial');assert.equal(result.ctx.DB_RECIPES.length,6);assert(result.node('recipeReadiness').textContent.includes('일부 레시피 자료'));}
  const failed=await run({allFail:true});assert.equal(failed.ctx.recipeLoadState,'failed');assert.equal(failed.ctx.DB_RECIPES.length,0);assert(failed.node('recipeReadiness').textContent.includes('새로고침'));
  const ctx=complete.ctx;ctx.DB_RECIPES=[];ctx.DISHES=[];ctx.normalize=s=>s;ctx.recipeSearchScore=()=>Infinity;ctx.recipeMatchScore=()=>Infinity;ctx.recipeLoadState='partial';
- vm.runInContext(app.slice(app.indexOf('function recipeSearch(q)'),app.indexOf('$("recipeSearchForm").addEventListener')),ctx);ctx.recipeSearch('없는 메뉴');assert(complete.node('recipeSearchResults').innerHTML.includes('불러오지 못해'));
+ vm.runInContext(app.slice(app.indexOf('function recipeSearch(q)'),app.indexOf('$("recipeSearchInput").addEventListener("compositionstart"')),ctx);ctx.recipeSearch('없는 메뉴');assert(complete.node('recipeSearchResults').innerHTML.includes('불러오지 못해'));
  ctx.recipeLoadState='ready';ctx.recipeSearch('없는 메뉴');assert(complete.node('recipeSearchResults').innerHTML.includes('일치하는 레시피가 없습니다'));
  ctx.recipeLoadState='loading';ctx.recipeSearch('없는 메뉴');assert(complete.node('recipeSearchResults').innerHTML.includes('자동으로 표시'));
  ctx.location={hash:'#recipe=recipe-1'};ctx.renderDBRecipe=r=>{ctx.opened=r.id};vm.runInContext(app.slice(app.indexOf('function openSharedRecipe('),app.indexOf('function renderDBRecipe(r,')),ctx);
